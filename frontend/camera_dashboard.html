@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Camera Dashboard</title>
+  <style>
+    body{font-family:Inter,system-ui,Arial;margin:20px;background:#f8fafc}
+    .card{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:12px}
+    img.snapshot{width:100%;height:auto;border-radius:6px;border:1px solid #e5e7eb}
+    button{padding:8px 10px;border:none;background:#2563eb;color:#fff;border-radius:6px}
+  </style>
+</head>
+<body>
+  <h2>Camera Dashboard (Demo)</h2>
+  <div class="grid">
+    <div class="card">
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <input id="camName" placeholder="Camera name" value="Front Door" />
+        <button id="registerBtn">Register</button>
+        <button id="startBtn">Start</button>
+        <button id="stopBtn">Stop</button>
+      </div>
+      <div id="snapshotArea">
+        <img id="snapshotImg" class="snapshot" src="" alt="snapshot" />
+      </div>
+    </div>
+    <div class="card">
+      <h4>Events</h4>
+      <div id="events" style="font-family:monospace;font-size:13px;max-height:480px;overflow:auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = (window.__API_BASE__ || 'http://localhost:8000');
+    let currentCameraId = null;
+    let poller = null;
+
+    document.getElementById('registerBtn').addEventListener('click', async () => {
+      const name = document.getElementById('camName').value || 'Camera';
+      const res = await fetch(`${API}/api/cameras`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name }) });
+      const data = await res.json();
+      currentCameraId = data.camera.id;
+      appendEvent(`Registered camera ${currentCameraId}`);
+    });
+
+    document.getElementById('startBtn').addEventListener('click', async () => {
+      if (!currentCameraId) return alert('Register camera first');
+      await fetch(`${API}/api/cameras/${currentCameraId}/start`, { method: 'POST' });
+      appendEvent(`Started camera ${currentCameraId}`);
+      startPolling();
+    });
+
+    document.getElementById('stopBtn').addEventListener('click', async () => {
+      if (!currentCameraId) return;
+      await fetch(`${API}/api/cameras/${currentCameraId}/stop`, { method: 'POST' });
+      appendEvent(`Stopped camera ${currentCameraId}`);
+      stopPolling();
+    });
+
+    function appendEvent(msg){
+      const el = document.getElementById('events');
+      const node = document.createElement('div');
+      node.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      el.prepend(node);
+    }
+
+    async function pollSnapshot(){
+      if (!currentCameraId) return;
+      try{
+        const res = await fetch(`${API}/api/cameras/${currentCameraId}/snapshot`);
+        const data = await res.json();
+        document.getElementById('snapshotImg').src = data.snapshot;
+        if (data.detections && data.detections.length) appendEvent(`Detections: ${data.detections.join(', ')}`);
+      }catch(e){ console.warn(e); }
+    }
+
+    function startPolling(){
+      if (poller) return;
+      pollSnapshot();
+      poller = setInterval(pollSnapshot, 2000);
+    }
+    function stopPolling(){ if (poller){ clearInterval(poller); poller = null; } }
+  </script>
+</body>
+</html>

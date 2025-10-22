@@ -1,0 +1,36 @@
+# Python
+venv/
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.python-version
+
+# Node
+node_modules/
+dist/
+build/
+.env.local
+.env.*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# OS
+.DS_Store
+*.swp
+
+# IDEs
+.vscode/
+.idea/
+
+# Model cache
+backend/.model_cache/
+
+# Logs
+*.log
+
+# Mac
+*.DS_Store
